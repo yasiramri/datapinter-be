@@ -1,4 +1,4 @@
-import { IScheduler } from "../core/IScheduler";
+import { IScheduler } from '../core/IScheduler';
 
 export class SimpleScheduler implements IScheduler {
   private intervals = new Map<string, NodeJS.Timeout>();
@@ -8,8 +8,18 @@ export class SimpleScheduler implements IScheduler {
     intervalMs: number,
     fn: () => void | Promise<void>
   ): void {
-    const interval = setInterval(() => {
-      fn();
+    // Stop existing interval if it exists to prevent duplicates
+    if (this.intervals.has(name)) {
+      this.stop(name);
+    }
+
+    const interval = setInterval(async () => {
+      try {
+        await fn();
+      } catch (error) {
+        // Log error but don't crash the process
+        console.error(`Error in scheduled task "${name}":`, error);
+      }
     }, intervalMs);
 
     this.intervals.set(name, interval);

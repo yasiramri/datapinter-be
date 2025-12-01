@@ -1,11 +1,11 @@
-import { User } from "../domain/User";
-import { IUserRepository } from "../core/IUserRepository";
+import { User } from '../domain/User';
+import { IUserRepository } from '../core/IUserRepository';
 
 export class InMemoryUserRepository implements IUserRepository {
   private users: User[] = [];
   private idCounter = 0;
 
-  async create(userData: Omit<User, "id" | "createdAt">): Promise<User> {
+  async create(userData: Omit<User, 'id' | 'createdAt'>): Promise<User> {
     this.idCounter++;
     const user: User = {
       ...userData,
@@ -17,7 +17,7 @@ export class InMemoryUserRepository implements IUserRepository {
   }
 
   async findById(id: string): Promise<User | null> {
-    const user = this.users.find((u) => u.id == id);
+    const user = this.users.find((u) => u.id === id);
     return user || null;
   }
 

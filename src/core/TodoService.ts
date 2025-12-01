@@ -1,6 +1,6 @@
-import { Todo } from "../domain/Todo";
-import { ITodoRepository } from "./ITodoRepository";
-import { IUserRepository } from "./IUserRepository";
+import { Todo } from '../domain/Todo';
+import { ITodoRepository } from './ITodoRepository';
+import { IUserRepository } from './IUserRepository';
 
 export class TodoService {
   constructor(
@@ -9,11 +9,26 @@ export class TodoService {
   ) {}
 
   async createTodo(data: any): Promise<Todo> {
+    // Validate title
+    if (
+      !data.title ||
+      typeof data.title !== 'string' ||
+      data.title.trim().length === 0
+    ) {
+      throw new Error('Todo title must be a non-empty string');
+    }
+
+    // Validate userId exists
+    const user = await this.userRepo.findById(data.userId);
+    if (!user) {
+      throw new Error(`User with id "${data.userId}" not found`);
+    }
+
     const todo = await this.todoRepo.create({
       userId: data.userId,
-      title: data.title,
+      title: data.title.trim(),
       description: data.description,
-      status: "PENDING",
+      status: 'PENDING',
       remindAt: data.remindAt ? new Date(data.remindAt) : undefined,
     });
 
@@ -24,20 +39,20 @@ export class TodoService {
     const todo = await this.todoRepo.findById(todoId);
 
     if (!todo) {
-      throw new Error("Not found");
+      throw new Error(`Todo with id "${todoId}" not found`);
     }
 
-    if (todo.status == "DONE") {
+    if (todo.status === 'DONE') {
       return todo;
     }
 
     const updated = await this.todoRepo.update(todoId, {
-      status: "DONE",
+      status: 'DONE',
       updatedAt: new Date(),
     });
 
     if (!updated) {
-      throw new Error("Not found");
+      throw new Error(`Todo with id "${todoId}" not found`);
     }
 
     return updated;
@@ -52,11 +67,13 @@ export class TodoService {
     const dueTodos = await this.todoRepo.findDueReminders(now);
 
     for (const todo of dueTodos) {
-      // This should only process PENDING todos, but doesn't check
-      await this.todoRepo.update(todo.id, {
-        status: "REMINDER_DUE",
-        updatedAt: new Date(),
-      });
+      // Only process PENDING todos (findDueReminders should already filter this, but double-check for safety)
+      if (todo.status === 'PENDING' && todo.remindAt && todo.remindAt <= now) {
+        await this.todoRepo.update(todo.id, {
+          status: 'REMINDER_DUE',
+          updatedAt: new Date(),
+        });
+      }
     }
   }
 }
